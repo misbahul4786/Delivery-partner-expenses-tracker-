@@ -1,0 +1,6 @@
+{
+  "name": "Delivery Partner Expenses Tracker",
+  "description": "Delivery Partner Income, Expense, EV/Petrol Mileage, Payout, Profit, AI Assistant, Google Maps & Ride Music Manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

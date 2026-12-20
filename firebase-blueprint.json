@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Delivery partner profile, personal details, vehicle preference (EV, Petrol, Other), enabled platforms, language, unique ID, referral code, theme, and active shift state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "city": { "type": "string" },
+        "photoUri": { "type": "string" },
+        "vehicleType": { "type": "string", "enum": ["NONE", "EV", "PETROL", "OTHER"] },
+        "vehicleName": { "type": "string" },
+        "odometerKm": { "type": "number" },
+        "activePlatforms": { "type": "array" },
+        "darkMode": { "type": "boolean" },
+        "languageCode": { "type": "string" },
+        "uniqueRiderId": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "referredByCode": { "type": "string" },
+        "customDailyHoursGoal": { "type": "number" },
+        "onboardingCompleted": { "type": "boolean" },
+        "activeShiftStartMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "vehicleType", "darkMode", "createdAt"]
+    },
+    "IncomeEntry": {
+      "title": "IncomeEntry",
+      "description": "Delivery earnings record with platform, breakdown (base, incentives, tips, bonuses), distance, and orders.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "platform": { "type": "string" },
+        "baseAmount": { "type": "number" },
+        "incentiveAmount": { "type": "number" },
+        "tipAmount": { "type": "number" },
+        "bonusAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "ordersCount": { "type": "integer" },
+        "dateMillis": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "platform", "baseAmount", "incentiveAmount", "tipAmount", "bonusAmount", "totalAmount", "distanceKm", "ordersCount", "dateMillis", "createdAt"]
+    },
+    "ExpenseEntry": {
+      "title": "ExpenseEntry",
+      "description": "Delivery expense record supporting conditional Petrol or EV Charging fields.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["PETROL", "CHARGING", "FOOD", "WATER", "MOBILE_RECHARGE", "PARKING", "REPAIRS", "OTHER"] },
+        "amount": { "type": "number" },
+        "petrolPricePerLitre": { "type": "number" },
+        "petrolLitres": { "type": "number" },
+        "tripKm": { "type": "number" },
+        "paid": { "type": "boolean" },
+        "dateMillis": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "amount", "paid", "dateMillis", "createdAt"]
+    },
+    "PayoutEntry": {
+      "title": "PayoutEntry",
+      "description": "Platform payout tracking gross amount, deductions, penalties, adjustments, net amount, status, and dates.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "platform": { "type": "string" },
+        "amount": { "type": "number" },
+        "grossAmount": { "type": "number" },
+        "deductionAmount": { "type": "number" },
+        "penaltyAmount": { "type": "number" },
+        "adjustmentAmount": { "type": "number" },
+        "deductionReason": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "RECEIVED"] },
+        "expectedDateMillis": { "type": "integer" },
+        "receivedDateMillis": { "type": "integer" },
+        "referenceNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "platform", "amount", "status", "expectedDateMillis", "createdAt"]
+    },
+    "WorkShift": {
+      "title": "WorkShift",
+      "description": "Completed working hours shift with custom start, end, duration, and distance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "startTimeMillis": { "type": "integer" },
+        "endTimeMillis": { "type": "integer" },
+        "durationMinutes": { "type": "integer" },
+        "distanceKm": { "type": "number" },
+        "platform": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "startTimeMillis", "endTimeMillis", "durationMinutes", "distanceKm", "platform", "createdAt"]
+    },
+    "SavingsGoal": {
+      "title": "SavingsGoal",
+      "description": "Rider savings target with saved progress and category.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "targetAmount": { "type": "number" },
+        "savedAmount": { "type": "number" },
+        "targetDateMillis": { "type": "integer" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "targetAmount", "savedAmount", "category", "createdAt"]
+    },
+    "EmiBill": {
+      "title": "EmiBill",
+      "description": "Recurring EMI and monthly bill item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["PHONE_EMI", "BIKE_EMI", "MOBILE_RECHARGE", "OTHER_BILL"] },
+        "amount": { "type": "number" },
+        "dueDayOfMonth": { "type": "integer" },
+        "dueDateMillis": { "type": "integer" },
+        "paid": { "type": "boolean" },
+        "paidDateMillis": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "amount", "dueDayOfMonth", "dueDateMillis", "paid", "createdAt"]
+    },
+    "LeaveEntry": {
+      "title": "LeaveEntry",
+      "description": "Marked leave, weekly off, or holiday date.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateMillis": { "type": "integer" },
+        "leaveType": { "type": "string", "enum": ["LEAVE", "HOLIDAY", "WEEKLY_OFF", "MAINTENANCE"] },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateMillis", "leaveType", "createdAt"]
+    },
+    "ReferralEntry": {
+      "title": "ReferralEntry",
+      "description": "Tracked referral invite and reward status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "inviteeName": { "type": "string" },
+        "inviteePhone": { "type": "string" },
+        "referralCodeUsed": { "type": "string" },
+        "status": { "type": "string", "enum": ["INVITED", "JOINED", "REWARDED"] },
+        "rewardAmount": { "type": "number" },
+        "invitedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "inviteeName", "referralCodeUsed", "status", "rewardAmount", "invitedAtMillis", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Rider profile and vehicle settings"
+    },
+    "/users/{userId}/incomes/{incomeId}": {
+      "schema": { "$ref": "#/entities/IncomeEntry" },
+      "description": "User-scoped delivery income logs"
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseEntry" },
+      "description": "User-scoped expense logs"
+    },
+    "/users/{userId}/payouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/PayoutEntry" },
+      "description": "User-scoped platform payout logs with deductions"
+    },
+    "/users/{userId}/shifts/{shiftId}": {
+      "schema": { "$ref": "#/entities/WorkShift" },
+      "description": "User-scoped working hour shifts"
+    },
+    "/users/{userId}/savingsGoals/{goalId}": {
+      "schema": { "$ref": "#/entities/SavingsGoal" },
+      "description": "User-scoped savings goals"
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/EmiBill" },
+      "description": "User-scoped EMIs and recurring bills"
+    },
+    "/users/{userId}/leaves/{leaveId}": {
+      "schema": { "$ref": "#/entities/LeaveEntry" },
+      "description": "User-scoped leave and holiday days"
+    },
+    "/users/{userId}/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralEntry" },
+      "description": "User-scoped referral invites and bonuses"
+    }
+  }
+}

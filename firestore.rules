@@ -1,0 +1,345 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        (!('mobileNumber' in data) || (data.mobileNumber is string && data.mobileNumber.size() <= 20)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 60)) &&
+        (!('photoUri' in data) || (data.photoUri is string && data.photoUri.size() <= 500)) &&
+        data.vehicleType in ['NONE', 'EV', 'PETROL', 'OTHER'] &&
+        (!('vehicleName' in data) || (data.vehicleName is string && data.vehicleName.size() <= 60)) &&
+        (!('odometerKm' in data) || (data.odometerKm is number && data.odometerKm >= 0 && data.odometerKm <= 1000000)) &&
+        (!('activePlatforms' in data) || (
+          data.activePlatforms is list &&
+          data.activePlatforms.size() <= 15 &&
+          (data.activePlatforms.size() == 0 || (data.activePlatforms[0] is string && data.activePlatforms[0].size() <= 40))
+        )) &&
+        data.darkMode is bool &&
+        (!('languageCode' in data) || (data.languageCode is string && data.languageCode.size() >= 2 && data.languageCode.size() <= 10)) &&
+        (!('uniqueRiderId' in data) || (data.uniqueRiderId is string && data.uniqueRiderId.size() <= 32)) &&
+        (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 32)) &&
+        (!('referredByCode' in data) || (data.referredByCode is string && data.referredByCode.size() <= 32)) &&
+        (!('customDailyHoursGoal' in data) || (data.customDailyHoursGoal is number && data.customDailyHoursGoal >= 0 && data.customDailyHoursGoal <= 24)) &&
+        (!('onboardingCompleted' in data) || data.onboardingCompleted is bool) &&
+        (!('activeShiftStartMillis' in data) || (data.activeShiftStartMillis is int && data.activeShiftStartMillis >= 0));
+    }
+
+    function isValidIncome(data, userId) {
+      return data.userId == userId &&
+        data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 40 &&
+        data.baseAmount is number && data.baseAmount >= 0 && data.baseAmount <= 1000000 &&
+        data.incentiveAmount is number && data.incentiveAmount >= 0 && data.incentiveAmount <= 1000000 &&
+        data.tipAmount is number && data.tipAmount >= 0 && data.tipAmount <= 1000000 &&
+        data.bonusAmount is number && data.bonusAmount >= 0 && data.bonusAmount <= 1000000 &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 4000000 &&
+        data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 10000 &&
+        data.ordersCount is int && data.ordersCount >= 0 && data.ordersCount <= 5000 &&
+        data.dateMillis is int && data.dateMillis > 0 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 200));
+    }
+
+    function isValidExpense(data, userId) {
+      return data.userId == userId &&
+        data.category in ['PETROL', 'CHARGING', 'FOOD', 'WATER', 'MOBILE_RECHARGE', 'PARKING', 'REPAIRS', 'OTHER'] &&
+        data.amount is number && data.amount >= 0 && data.amount <= 1000000 &&
+        (!('petrolPricePerLitre' in data) || (data.petrolPricePerLitre is number && data.petrolPricePerLitre >= 0 && data.petrolPricePerLitre <= 1000)) &&
+        (!('petrolLitres' in data) || (data.petrolLitres is number && data.petrolLitres >= 0 && data.petrolLitres <= 500)) &&
+        (!('tripKm' in data) || (data.tripKm is number && data.tripKm >= 0 && data.tripKm <= 10000)) &&
+        data.paid is bool &&
+        data.dateMillis is int && data.dateMillis > 0 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 200));
+    }
+
+    function isValidPayout(data, userId) {
+      return data.userId == userId &&
+        data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 40 &&
+        data.amount is number && data.amount >= 0 && data.amount <= 1000000 &&
+        (!('grossAmount' in data) || (data.grossAmount is number && data.grossAmount >= 0 && data.grossAmount <= 1000000)) &&
+        (!('deductionAmount' in data) || (data.deductionAmount is number && data.deductionAmount >= 0 && data.deductionAmount <= 1000000)) &&
+        (!('penaltyAmount' in data) || (data.penaltyAmount is number && data.penaltyAmount >= 0 && data.penaltyAmount <= 1000000)) &&
+        (!('adjustmentAmount' in data) || (data.adjustmentAmount is number && data.adjustmentAmount >= -1000000 && data.adjustmentAmount <= 1000000)) &&
+        (!('deductionReason' in data) || (data.deductionReason is string && data.deductionReason.size() <= 200)) &&
+        data.status in ['PENDING', 'RECEIVED'] &&
+        data.expectedDateMillis is int && data.expectedDateMillis > 0 &&
+        (!('receivedDateMillis' in data) || (data.receivedDateMillis is int && data.receivedDateMillis > 0)) &&
+        (!('referenceNote' in data) || (data.referenceNote is string && data.referenceNote.size() <= 200));
+    }
+
+    function isValidShift(data, userId) {
+      return data.userId == userId &&
+        data.startTimeMillis is int && data.startTimeMillis > 0 &&
+        data.endTimeMillis is int && data.endTimeMillis >= data.startTimeMillis &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 1440 &&
+        data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 2000 &&
+        data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 40 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 200));
+    }
+
+    function isValidSavingsGoal(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.targetAmount is number && data.targetAmount > 0 && data.targetAmount <= 10000000 &&
+        data.savedAmount is number && data.savedAmount >= 0 && data.savedAmount <= 10000000 &&
+        (!('targetDateMillis' in data) || (data.targetDateMillis is int && data.targetDateMillis > 0)) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40;
+    }
+
+    function isValidBill(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.category in ['PHONE_EMI', 'BIKE_EMI', 'MOBILE_RECHARGE', 'OTHER_BILL'] &&
+        data.amount is number && data.amount >= 0 && data.amount <= 1000000 &&
+        data.dueDayOfMonth is int && data.dueDayOfMonth >= 1 && data.dueDayOfMonth <= 31 &&
+        data.dueDateMillis is int && data.dueDateMillis > 0 &&
+        data.paid is bool &&
+        (!('paidDateMillis' in data) || (data.paidDateMillis is int && data.paidDateMillis > 0)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 200));
+    }
+
+    function isValidLeave(data, userId) {
+      return data.userId == userId &&
+        data.dateMillis is int && data.dateMillis > 0 &&
+        data.leaveType in ['LEAVE', 'HOLIDAY', 'WEEKLY_OFF', 'MAINTENANCE'] &&
+        (!('reason' in data) || (data.reason is string && data.reason.size() <= 200));
+    }
+
+    function isValidReferral(data, userId) {
+      return data.userId == userId &&
+        data.inviteeName is string && data.inviteeName.size() >= 1 && data.inviteeName.size() <= 80 &&
+        (!('inviteePhone' in data) || (data.inviteePhone is string && data.inviteePhone.size() <= 20)) &&
+        data.referralCodeUsed is string && data.referralCodeUsed.size() >= 1 && data.referralCodeUsed.size() <= 32 &&
+        data.status in ['INVITED', 'JOINED', 'REWARDED'] &&
+        data.rewardAmount is number && data.rewardAmount >= 0 && data.rewardAmount <= 100000 &&
+        data.invitedAtMillis is int && data.invitedAtMillis > 0;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'vehicleType', 'darkMode', 'createdAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'mobileNumber', 'city', 'photoUri',
+                         'vehicleType', 'vehicleName', 'odometerKm', 'activePlatforms', 'darkMode',
+                         'languageCode', 'uniqueRiderId', 'referralCode', 'referredByCode',
+                         'customDailyHoursGoal', 'onboardingCompleted', 'activeShiftStartMillis',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                       isValidUserProfile(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'mobileNumber', 'city', 'photoUri',
+                         'vehicleType', 'vehicleName', 'odometerKm', 'activePlatforms', 'darkMode',
+                         'languageCode', 'uniqueRiderId', 'referralCode', 'referredByCode',
+                         'customDailyHoursGoal', 'onboardingCompleted', 'activeShiftStartMillis', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /incomes/{incomeId} {
+        allow get: if isOwner(userId) && isValidId(incomeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(incomeId) &&
+                         incoming().keys().hasAll(['userId', 'platform', 'baseAmount', 'incentiveAmount', 'tipAmount', 'bonusAmount', 'totalAmount', 'distanceKm', 'ordersCount', 'dateMillis', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'platform', 'baseAmount', 'incentiveAmount', 'tipAmount', 'bonusAmount', 'totalAmount', 'distanceKm', 'ordersCount', 'dateMillis', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidIncome(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(incomeId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidIncome(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['platform', 'baseAmount', 'incentiveAmount', 'tipAmount', 'bonusAmount', 'totalAmount', 'distanceKm', 'ordersCount', 'dateMillis', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(incomeId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isOwner(userId) && isValidId(expenseId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(expenseId) &&
+                         incoming().keys().hasAll(['userId', 'category', 'amount', 'paid', 'dateMillis', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'category', 'amount', 'petrolPricePerLitre', 'petrolLitres', 'tripKm', 'paid', 'dateMillis', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidExpense(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(expenseId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidExpense(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['category', 'amount', 'petrolPricePerLitre', 'petrolLitres', 'tripKm', 'paid', 'dateMillis', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(expenseId);
+      }
+
+      match /payouts/{payoutId} {
+        allow get: if isOwner(userId) && isValidId(payoutId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(payoutId) &&
+                         incoming().keys().hasAll(['userId', 'platform', 'amount', 'status', 'expectedDateMillis', 'createdAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'platform', 'amount', 'grossAmount', 'deductionAmount',
+                           'penaltyAmount', 'adjustmentAmount', 'deductionReason', 'status',
+                           'expectedDateMillis', 'receivedDateMillis', 'referenceNote', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidPayout(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(payoutId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidPayout(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'platform', 'amount', 'grossAmount', 'deductionAmount', 'penaltyAmount',
+                           'adjustmentAmount', 'deductionReason', 'status', 'expectedDateMillis',
+                           'receivedDateMillis', 'referenceNote', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(payoutId);
+      }
+
+      match /shifts/{shiftId} {
+        allow get: if isOwner(userId) && isValidId(shiftId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(shiftId) &&
+                         incoming().keys().hasAll(['userId', 'startTimeMillis', 'endTimeMillis', 'durationMinutes', 'distanceKm', 'platform', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'startTimeMillis', 'endTimeMillis', 'durationMinutes', 'distanceKm', 'platform', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidShift(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(shiftId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidShift(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['startTimeMillis', 'endTimeMillis', 'durationMinutes', 'distanceKm', 'platform', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(shiftId);
+      }
+
+      match /savingsGoals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(goalId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(goalId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'targetAmount', 'savedAmount', 'category', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'targetAmount', 'savedAmount', 'targetDateMillis', 'category', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidSavingsGoal(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(goalId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidSavingsGoal(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'targetAmount', 'savedAmount', 'targetDateMillis', 'category', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(goalId);
+      }
+
+      match /bills/{billId} {
+        allow get: if isOwner(userId) && isValidId(billId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(billId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'amount', 'dueDayOfMonth', 'dueDateMillis', 'paid', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'amount', 'dueDayOfMonth', 'dueDateMillis', 'paid', 'paidDateMillis', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidBill(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(billId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidBill(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'amount', 'dueDayOfMonth', 'dueDateMillis', 'paid', 'paidDateMillis', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(billId);
+      }
+
+      match /leaves/{leaveId} {
+        allow get: if isOwner(userId) && isValidId(leaveId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(leaveId) &&
+                         incoming().keys().hasAll(['userId', 'dateMillis', 'leaveType', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dateMillis', 'leaveType', 'reason', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidLeave(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(leaveId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidLeave(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['dateMillis', 'leaveType', 'reason', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(leaveId);
+      }
+
+      match /referrals/{referralId} {
+        allow get: if isOwner(userId) && isValidId(referralId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(referralId) &&
+                         incoming().keys().hasAll(['userId', 'inviteeName', 'referralCodeUsed', 'status', 'rewardAmount', 'invitedAtMillis', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'inviteeName', 'inviteePhone', 'referralCodeUsed', 'status', 'rewardAmount', 'invitedAtMillis', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidReferral(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(referralId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (!('updatedAt' in incoming()) || isValidTimestamp(incoming().updatedAt)) &&
+                         isValidReferral(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['inviteeName', 'inviteePhone', 'referralCodeUsed', 'status', 'rewardAmount', 'invitedAtMillis', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(referralId);
+      }
+    }
+  }
+}
